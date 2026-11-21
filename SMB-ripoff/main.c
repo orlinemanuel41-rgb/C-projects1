@@ -10,6 +10,7 @@ Color BRICKBROWN = { 146, 75, 20, 255 };
 Color HARDBROWN = { 123, 63, 0, 255 };
 double MoveSpeed = 2.5f;
 double JumpingStrength = 7.5f;
+
 player PlayerMove(player Player) {
 
    if (Player.DidCollideY) {
@@ -77,8 +78,8 @@ player PlayerMove(player Player) {
  return Player; 
 }
 
-int DrawBlockCol(BlockUnit* BlockStruct, int mode) {
-  	
+int DrawBlockCol(BlockUnit* BlockStruct, int mode, BlockTextures BTexts) {
+		
   //this one no matter the type it just draws a checker pattern to differentiate stuff
   if (mode == 0) {
     for (int i = 0; i < BlockStruct[0].BlockStructureHeight;i++) {
@@ -111,8 +112,28 @@ int DrawBlockCol(BlockUnit* BlockStruct, int mode) {
         } else { DrawRectangleRec(BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].Block, MAGENTA); }
       } 
     }  
-  }  
-  //here it must be the renderer of the sprites  in the mode 2,  
+	  //here it must be the renderer of the sprites  in the mode 2,  
+  } else if (mode == 2) {
+    for (int i = 0; i < BlockStruct[0].BlockStructureHeight;i++) {
+      for (int j = 0; j < BlockStruct[0].BlockStructureWidth;j++) {
+        if (BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].type == GroundBlock) {
+          RenderBlock(BTexts.GroundBlock, BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].Block, 0.0f );
+        } else if (BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].type == PowerBlock) {
+          RenderBlock(BTexts.PowerBlock, BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].Block, 0.0f );
+	} else if (BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].type == NoPowerBlock) {
+          RenderBlock(BTexts.NoPowerBlock, BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].Block, 0.0f );
+	} else if (BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].type == BreakableBlock) {
+          RenderBlock(BTexts.BreakableBlock, BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].Block, 0.0f );
+	} else if (BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].type == HardBlock) {
+          RenderBlock(BTexts.HardBlock, BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].Block, 0.0f );
+	} else if (BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].type == EmptyBlock) {
+          
+        } else if (BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].type == PipeCol) {
+
+        } else { DrawRectangleRec(BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].Block, MAGENTA); }
+      } 
+    } 
+  } 
   return 0;
 }
 
@@ -160,6 +181,7 @@ void SBTall(BlockUnit BlockStruct[], BlockType the_type) {
      BlockStruct[i].type = the_type;
   }
 }
+
 /*
 TTTTT H   H EEEEE       M       M      A    IIIIII  N    N
   T   H   H E           MM     MM     A A      I    N N  N
@@ -184,6 +206,26 @@ camera.offset = (Vector2){ 0.0f, 0.0f};
 camera.rotation = 0.0f;
 camera.zoom = 1.0f;
 
+//texture uploading
+BlockTextures bts;
+//common softdev ball knowledge is that if you use same bar 50 times then name with obvious name,
+//but i just dont want to write 15 letters 50-ish times
+
+bts.GroundBlock = LoadTexture("Textures/ground.png");
+bts.BreakableBlock = LoadTexture("Textures/brick.png");
+bts.PowerBlock = LoadTexture("Textures/powerblock.png");
+bts.NoPowerBlock = LoadTexture("Textures/nopowerblock.png");
+bts.HardBlock = LoadTexture("Textures/hardblock.png");
+bts.Pipe = LoadTexture("Textures/pipe.png");
+
+//since the PipeCol are just the collision (as the suffix "col" suggests) i have to do the rectangles for the pipe textures sepparately, 
+//i cant just paste it to each BlockUnit because they are SEPPARED and too small
+Rectangle PipeA1Text = (Rectangle){BLOCKSIZE*29, BLOCKSIZE*12, BLOCKSIZE*2, BLOCKSIZE*2};
+Rectangle PipeB1Text = (Rectangle){BLOCKSIZE*41, BLOCKSIZE*11, BLOCKSIZE*2, BLOCKSIZE*3};
+Rectangle PipeB2Text = (Rectangle){BLOCKSIZE*49, BLOCKSIZE*10, BLOCKSIZE*2, BLOCKSIZE*4};
+Rectangle PipeB3Text = (Rectangle){BLOCKSIZE*59, BLOCKSIZE*10, BLOCKSIZE*2, BLOCKSIZE*4};
+Rectangle PipeC1Text = (Rectangle){BLOCKSIZE*166, BLOCKSIZE*12, BLOCKSIZE*2, BLOCKSIZE*2};
+Rectangle PipeC2Text = (Rectangle){BLOCKSIZE*183, BLOCKSIZE*12, BLOCKSIZE*2, BLOCKSIZE*2};
 
 //LEVEL GEN
 Rectangle the_Block = (Rectangle){0.0f, 612.5f, BLOCKSIZE, BLOCKSIZE};
@@ -333,30 +375,41 @@ SBTall(StairE5, HardBlock); SBTall(StairE6, HardBlock); SBTall(StairE7, HardBloc
   }
   //the camera "logic" is the closest thing to nonsense i've ever made
   BeginDrawing();
-  ClearBackground(BLACK);
+  ClearBackground((Color){42, 98, 202, 255}); //og: 92, 148, 252
 
   BeginMode2D(camera); 
   DrawText("testing", 10, 10, 10, WHITE);
   DrawRectangleRec(P1.PlayerCol, WHITE);
 
   //Block render
-  DrawBlockCol(ground1,1); DrawBlockCol(platformA1,1); DrawBlockCol(powerblockA1,1); DrawBlockCol(powerblockA2,1); DrawBlockCol(PipeColA1,1);
-  DrawBlockCol(ground2,1); DrawBlockCol(PipeColB1,1); DrawBlockCol(PipeColB2,1); DrawBlockCol(PipeColB3,1); 
-  DrawBlockCol(ground3,1);DrawBlockCol(ground4,1); DrawBlockCol(platformB1, 1); DrawBlockCol(platformB2, 1); DrawBlockCol(platformB3, 1);
-  DrawBlockCol(IndvBlock1,1);DrawBlockCol(platformC1,1); DrawBlockCol(PowBlockA1,1); DrawBlockCol(PowBlockA2,1);DrawBlockCol(PowBlockA3,1);
-  DrawBlockCol(PowBlockA4,1);DrawBlockCol(IndvBlock2,1); DrawBlockCol(platformC2,1);DrawBlockCol(platformC3,1);DrawBlockCol(platformC4,1); 
-  DrawBlockCol(StairA1,1); DrawBlockCol(StairA2,1); DrawBlockCol(StairA3,1); DrawBlockCol(StairA4,1);DrawBlockCol(StairB1,1); 
-  DrawBlockCol(StairB2,1); DrawBlockCol(StairB3,1); DrawBlockCol(StairB4,1); DrawBlockCol(StairC1,1); DrawBlockCol(StairC2,1); 
-  DrawBlockCol(StairC3,1); DrawBlockCol(StairC4,1); DrawBlockCol(ground5,1); DrawBlockCol(StairD1,1);
-  DrawBlockCol(StairD2,1); DrawBlockCol(StairD3,1); DrawBlockCol(StairD4,1); DrawBlockCol(PipeColC1,1); DrawBlockCol(platformD1,1); 
-  DrawBlockCol(PipeColC2,1); DrawBlockCol(StairE1,1); DrawBlockCol(StairE2,1); DrawBlockCol(StairE3,1); DrawBlockCol(StairE4,1);
-  DrawBlockCol(StairE5,1); DrawBlockCol(StairE6,1); DrawBlockCol(StairE7,1); DrawBlockCol(StairE8,1); DrawBlockCol(StairE9,1);
-  DrawBlockCol(IndvBlock3,1);
-  if (hidPowBlock1[0].type == PowerBlock) { } else {DrawBlockCol(hidPowBlock1, 1); }
+  DrawBlockCol(ground1,2,bts); DrawBlockCol(platformA1,2,bts); DrawBlockCol(powerblockA1,2,bts); DrawBlockCol(powerblockA2,2,bts);
+  DrawBlockCol(PipeColA1,1,bts); DrawBlockCol(ground2,2,bts); DrawBlockCol(PipeColB1,1,bts); DrawBlockCol(PipeColB2,1,bts);
+  DrawBlockCol(PipeColB3,1,bts); DrawBlockCol(ground3,2,bts);DrawBlockCol(ground4,2,bts); DrawBlockCol(platformB1,2,bts);
+  DrawBlockCol(platformB2,2,bts); DrawBlockCol(platformB3,2,bts); DrawBlockCol(IndvBlock1,2,bts);DrawBlockCol(platformC1,2,bts);
+  DrawBlockCol(PowBlockA1,2,bts); DrawBlockCol(PowBlockA2,2,bts);DrawBlockCol(PowBlockA3,2,bts); DrawBlockCol(PowBlockA4,2,bts);
+  DrawBlockCol(IndvBlock2,2,bts); DrawBlockCol(platformC2,2,bts);DrawBlockCol(platformC3,2,bts);DrawBlockCol(platformC4,2,bts); 
+  DrawBlockCol(StairA1,2,bts); DrawBlockCol(StairA2,2,bts); DrawBlockCol(StairA3,2,bts); DrawBlockCol(StairA4,2,bts);
+  DrawBlockCol(StairB1,2,bts); DrawBlockCol(StairB2,2,bts); DrawBlockCol(StairB3,2,bts); DrawBlockCol(StairB4,2,bts); 
+  DrawBlockCol(StairC1,2,bts); DrawBlockCol(StairC2,2,bts); DrawBlockCol(StairC3,2,bts); DrawBlockCol(StairC4,2,bts);
+  DrawBlockCol(ground5,2,bts); DrawBlockCol(StairD1,2,bts); DrawBlockCol(StairD2,2,bts); DrawBlockCol(StairD3,2,bts); 
+  DrawBlockCol(StairD4,2,bts); DrawBlockCol(PipeColC1,1,bts); DrawBlockCol(platformD1,2,bts); DrawBlockCol(PipeColC2,1,bts);
+  DrawBlockCol(StairE1,2,bts); DrawBlockCol(StairE2,2,bts); DrawBlockCol(StairE3,2,bts); DrawBlockCol(StairE4,2,bts);
+  DrawBlockCol(StairE5,2,bts); DrawBlockCol(StairE6,2,bts); DrawBlockCol(StairE7,2,bts); DrawBlockCol(StairE8,2,bts);
+  DrawBlockCol(StairE9,2,bts); DrawBlockCol(IndvBlock3,2,bts);
+  if (hidPowBlock1[0].type == PowerBlock) { } else {DrawBlockCol(hidPowBlock1, 1, bts); }
+  
+  RenderBlock(bts.Pipe, PipeA1Text,0.0f); RenderBlock(bts.Pipe, PipeB1Text,0); RenderBlock(bts.Pipe, PipeB2Text,0); RenderBlock(bts.Pipe, PipeB3Text,0);
+  RenderBlock(bts.Pipe, PipeC1Text,0); RenderBlock(bts.Pipe, PipeC2Text,0);
+
+
   EndDrawing();
   EndMode2D();
   }
 CloseWindow();
+UnloadTexture(bts.GroundBlock); UnloadTexture(bts.BreakableBlock); UnloadTexture(bts.PowerBlock); UnloadTexture(bts.PowerBlock);
+UnloadTexture(bts.NoPowerBlock); UnloadTexture(bts.Pipe);
+
+
 free(ground1); free(ground2); free(ground3); free(ground4); free(platformA1); free(powerblockA1); free(powerblockA2); free(PipeColA1);
 free(PipeColB1); free(PipeColB2); free(PipeColB3); free(hidPowBlock1); free(platformB1); free(platformB2); free(platformB3); free(IndvBlock1);
 free(platformC1); free(PowBlockA1); free(PowBlockA2); free(PowBlockA3); free(PowBlockA4); free(IndvBlock2); free(platformC2); free(platformC3);
@@ -367,5 +420,5 @@ free(StairE1); free(StairE2); free(StairE3); free(StairE4); free(StairE5); free(
 free(StairE9); free(PipeColC1); free(platformD1); free(PipeColC2); free(IndvBlock3);  
 return 0;
 }
-
+//stuff to do: the fucking pipes aren't shown, i have a render issue with them
 //THIS IS WORK IN PROGRESS

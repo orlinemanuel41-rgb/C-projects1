@@ -23,6 +23,15 @@ EmptyBlock,
 HardBlock //those stairs unbreakable blocks
 } BlockType;
 
+typedef struct { 
+Texture2D PowerBlock;
+Texture2D NoPowerBlock;
+Texture2D GroundBlock;
+Texture2D BreakableBlock;
+Texture2D Pipe;
+Texture2D HardBlock;
+} BlockTextures;
+
 typedef struct {
 Rectangle PlayerCol;
 bool DidJump;
@@ -164,11 +173,15 @@ ColBool CheckGridCollision(Rectangle target, BlockUnit* structure, Vector2 start
     Collision.penetration = (double)minPenetration;
     Collision.normal = bestNormal;
     Collision.BlockIndex = bestIndex;
-  }
+	  }
 
   return Collision;
 }
 //this was (partially) made by AI, no wonder why it is so clean, though the thing is that some problems would be because of it,
 //also atleast the logic was idea of mine, the implementation was by the clanker
 
-
+void RenderBlock(Texture2D texture, Rectangle block, float rotation) {
+  Rectangle source = (Rectangle){0.0f, 0.0f, texture.width, texture.height};
+  Vector2 origin = (Vector2){0.0f, 0.0f};
+  DrawTexturePro(texture, source, block, origin, rotation, WHITE);
+}
