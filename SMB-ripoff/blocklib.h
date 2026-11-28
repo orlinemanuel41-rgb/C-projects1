@@ -3,13 +3,7 @@
 #include<raylib.h>
 #include<raymath.h>
 #include<math.h>
-
-
-typedef enum {
-NORMAL,
-BIG,
-POWER
-} PlayerState;
+#include"entities.h"
 
 typedef enum {
 ColBlock = 0, //this would probably be unused TBH...
@@ -33,23 +27,10 @@ Texture2D HardBlock;
 } BlockTextures;
 
 typedef struct {
-Rectangle PlayerCol;
-bool DidJump;
-double Xspeed;
-double Yspeed;
-double Xaccel;
-double Yaccel;
-bool DidCollideX;
-bool DidCollideY;
-bool IsRunning;
-bool DidFunc; //func is basically to break breakable blocks and to release the power up or transform in non-powerblocks
-PlayerState state;
-} player;
-
-typedef struct {
 Rectangle Block;
 int BlockStructureWidth;
 int BlockStructureHeight;
+bool didfunc;
 BlockType type;
 } BlockUnit;
 

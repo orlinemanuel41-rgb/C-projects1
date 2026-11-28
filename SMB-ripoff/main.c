@@ -6,6 +6,7 @@
 #include"blocklib.h"
 
 #define BLOCKSIZE 43.75f
+#define GRAVITY 0.156f //set by the thumb
 Color BRICKBROWN = { 146, 75, 20, 255 };
 Color HARDBROWN = { 123, 63, 0, 255 };
 double MoveSpeed = 2.5f;
@@ -129,7 +130,7 @@ int DrawBlockCol(BlockUnit* BlockStruct, int mode, BlockTextures BTexts) {
 	} else if (BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].type == EmptyBlock) {
           
         } else if (BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].type == PipeCol) {
-
+          DrawRectangleRec(BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].Block, GREEN);
         } else { DrawRectangleRec(BlockStruct[(i*BlockStruct[0].BlockStructureWidth)+j].Block, MAGENTA); }
       } 
     } 
@@ -170,6 +171,46 @@ player ResolveCollision(player P, BlockUnit* structure) {
 
   return P;
 }
+
+Entity ResolveEntityCol(Entity E, BlockUnit* structure) {
+  if (!structure) {return E; }
+ 
+  Vector2 startPos = { structure[0].Block.x, structure[0].Block.y };
+  ColBool col = CheckGridCollision(E.EntityCol, structure, startPos);
+
+    // Resolve the collision physics
+    E.EntityCol.x += col.normal.x * (float)col.penetration;
+    E.EntityCol.y += col.normal.y * (float)col.penetration;
+    
+    if (col.normal.y < 0) {
+      E.DidCollideY = true;
+      E.Yspeed = 0;
+    } else if (col.normal.y > 0) {
+      E.Yspeed = 0;
+    }
+    
+    if (col.normal.x != 0) {
+      E.DidCollideX = true;
+    }
+  return E;
+}
+
+Entity EntityAI(Entity Entity) {	
+   Entity.Yaccel = GRAVITY;
+   if (Entity.EntityType == CHESTNUT) {
+     //hey yo anthropic,watch out, this AI is about to beat claude in smartness.
+     if (Entity.DidCollideX) {
+        Entity.Xspeed *= -1;
+        Entity.DidCollideX = false;
+     }
+   }
+
+  Entity.EntityCol.x += Entity.Xspeed;
+  Entity.EntityCol.y += Entity.Yspeed;
+  Entity.Yspeed += Entity.Yaccel;
+  return Entity;
+}
+
 //shorthand for "SetBlockType"
 void SBT(BlockUnit BlockStruct[], int Row, int Col, BlockType the_type) {
   //all this is pure laziness TBH
@@ -197,7 +238,7 @@ P1.PlayerCol = (Rectangle){130.0f, BLOCKSIZE*8, BLOCKSIZE, BLOCKSIZE};
 P1.Xspeed = 0;
 P1.Xaccel = 0;
 P1.Yspeed = 0.0f;
-P1.Yaccel = 0.156f; //magic num, well no, this is just set by the thumb 
+P1.Yaccel = GRAVITY;
 P1.DidJump = true;
 P1.IsRunning = false;
 Camera2D camera = { 0 };
@@ -216,17 +257,14 @@ bts.BreakableBlock = LoadTexture("Textures/brick.png");
 bts.PowerBlock = LoadTexture("Textures/powerblock.png");
 bts.NoPowerBlock = LoadTexture("Textures/nopowerblock.png");
 bts.HardBlock = LoadTexture("Textures/hardblock.png");
-bts.Pipe = LoadTexture("Textures/pipe.png");
+//bts.Pipe = LoadTexture("Textures/pipe.png"); (DISCARTED)
+//
+Texture2D NT = LoadTexture("Textures/hardblock.png"); //anything so i can just fill DrawEntity arguments with smtg
 
 //since the PipeCol are just the collision (as the suffix "col" suggests) i have to do the rectangles for the pipe textures sepparately, 
 //i cant just paste it to each BlockUnit because they are SEPPARED and too small
-Rectangle PipeA1Text = (Rectangle){BLOCKSIZE*29, BLOCKSIZE*12, BLOCKSIZE*2, BLOCKSIZE*2};
-Rectangle PipeB1Text = (Rectangle){BLOCKSIZE*41, BLOCKSIZE*11, BLOCKSIZE*2, BLOCKSIZE*3};
-Rectangle PipeB2Text = (Rectangle){BLOCKSIZE*49, BLOCKSIZE*10, BLOCKSIZE*2, BLOCKSIZE*4};
-Rectangle PipeB3Text = (Rectangle){BLOCKSIZE*59, BLOCKSIZE*10, BLOCKSIZE*2, BLOCKSIZE*4};
-Rectangle PipeC1Text = (Rectangle){BLOCKSIZE*166, BLOCKSIZE*12, BLOCKSIZE*2, BLOCKSIZE*2};
-Rectangle PipeC2Text = (Rectangle){BLOCKSIZE*183, BLOCKSIZE*12, BLOCKSIZE*2, BLOCKSIZE*2};
-
+/*Rectangle PipeA1Text = (Rectangle){BLOCKSIZE*29, BLOCKSIZE*12, BLOCKSIZE*2, BLOCKSIZE*2};Rectangle PipeB1Text = (Rectangle){BLOCKSIZE*41, BLOCKSIZE*11, BLOCKSIZE*2, BLOCKSIZE*3};Rectangle PipeB2Text = (Rectangle){BLOCKSIZE*49, BLOCKSIZE*10, BLOCKSIZE*2, BLOCKSIZE*4};Rectangle PipeB3Text = (Rectangle){BLOCKSIZE*59, BLOCKSIZE*10, BLOCKSIZE*2, BLOCKSIZE*4};Rectangle PipeC1Text = (Rectangle){BLOCKSIZE*166, BLOCKSIZE*12, BLOCKSIZE*2, BLOCKSIZE*2};Rectangle PipeC2Text = (Rectangle){BLOCKSIZE*183, BLOCKSIZE*12, BLOCKSIZE*2, BLOCKSIZE*2}; (DISCARTED)
+*/
 //LEVEL GEN
 Rectangle the_Block = (Rectangle){0.0f, 612.5f, BLOCKSIZE, BLOCKSIZE};
 
@@ -311,7 +349,10 @@ BlockUnit* IndvBlock3 = MakeBlockStructure(the_Block, (Vector2){BLOCKSIZE*204, B
 //55  block structures for the whole level TBH :(
 //NOTE: since this is meant to be the top left corner for setting the measurements of each blockstructure the x coordinate must go ascending and the y coordinate descending, if not then it would be instant crash
 
-//first bill of setting blocktype
+//enemies and others setting and generation:
+Entity ChestnutA1; ChestnutA1.EntityCol = (Rectangle){BLOCKSIZE*23, BLOCKSIZE*13, BLOCKSIZE, BLOCKSIZE}; ChestnutA1.EntityType = CHESTNUT;
+ChestnutA1.Xspeed = 1;
+//bill of setting blocktype
 SBTall(ground1, GroundBlock); SBTall(platformA1, BreakableBlock);
 SBT(platformA1, 0, 1, PowerBlock); SBT(platformA1, 0, 3, PowerBlock); SBTall(powerblockA1, PowerBlock); SBTall(powerblockA2, PowerBlock); 
 SBTall(PipeColA1, PipeCol); SBTall(ground2, GroundBlock); SBTall(PipeColB1, PipeCol); SBTall(PipeColB2, PipeCol); SBTall(PipeColB3, PipeCol); SBTall(hidPowBlock1, PowerBlock); SBTall(ground3, GroundBlock); SBTall(ground4, GroundBlock); SBTall(platformB1, BreakableBlock); SBT(platformB1, 0, 1, PowerBlock); SBTall(platformB2, BreakableBlock); SBTall(platformB3, BreakableBlock); SBT(platformB3, 0, 3, PowerBlock); SBTall(IndvBlock1, BreakableBlock); SBTall(PowBlockA1, PowerBlock); SBTall(PowBlockA2, PowerBlock); SBTall(PowBlockA3, PowerBlock); SBTall(PowBlockA4, PowerBlock); SBTall(IndvBlock2, BreakableBlock); SBTall(platformC2, BreakableBlock); SBTall(platformC3, BreakableBlock); SBT(platformC3, 0, 1, PowerBlock); SBT(platformC3, 0, 2, PowerBlock);
@@ -335,6 +376,9 @@ SBTall(StairE5, HardBlock); SBTall(StairE6, HardBlock); SBTall(StairE7, HardBloc
      //since i need collision normal and somehow it didn't came up to my mind doing a single dynamic array of arrays for the whole level 
      //now i have to do a collision per blockstruct, shitty 
   P1 = PlayerMove(P1);
+
+  //setting AI to entities
+  ChestnutA1 = EntityAI(ChestnutA1);
 
   //collision for general blockstruct
   P1 = ResolveCollision(P1, ground1);
@@ -363,6 +407,11 @@ SBTall(StairE5, HardBlock); SBTall(StairE6, HardBlock); SBTall(StairE7, HardBloc
   P1 = ResolveCollision(P1, StairE1); P1 = ResolveCollision(P1, StairE2); P1 = ResolveCollision(P1, StairE3);
   P1 = ResolveCollision(P1, StairE4); P1 = ResolveCollision(P1, StairE5); P1 = ResolveCollision(P1, StairE6);
   P1 = ResolveCollision(P1, StairE7); P1 = ResolveCollision(P1, StairE8); P1 = ResolveCollision(P1, StairE9);
+  
+  //solving entities Col
+  ChestnutA1 = ResolveEntityCol(ChestnutA1, ground1); ChestnutA1 = ResolveEntityCol(ChestnutA1, PipeColA1);
+
+
 
   printf("%f\n", P1.Xaccel);
   double center_POV = camera.target.x + 300.0f; //300 is a magic num, somehow it works to not make the player turn back
@@ -382,9 +431,15 @@ SBTall(StairE5, HardBlock); SBTall(StairE6, HardBlock); SBTall(StairE7, HardBloc
   DrawRectangleRec(P1.PlayerCol, WHITE);
 
   //Block render
+ /*
+  RenderBlock(bts.Pipe, PipeA1Text,0.0f); RenderBlock(bts.Pipe, PipeB1Text,0); RenderBlock(bts.Pipe, PipeB2Text,0); RenderBlock(bts.Pipe, PipeB3Text,0); RenderBlock(bts.Pipe, PipeC1Text,0); RenderBlock(bts.Pipe, PipeC2Text,0); DrawTexturePro(bts.Pipe,(Rectangle){0.0f,0.0f, (float)bts.Pipe.width,(float)bts.Pipe.height},PipeA1Text,(Vector2){0.0f,0.0f},0.0f,WHITE); */ //(DISCARTED)
+
+  //after testing manually (i mean the stuff above)... Somehow shit cannot render rectangle objects who are bigger than a BLOCKSIZE, why? WTF do i know
+  //i am clueless why but also the pipe image seems to ALSO not be able to render
+  //honestly i just didn't delete all this given that it has no result was purely because i like how i did it
   DrawBlockCol(ground1,2,bts); DrawBlockCol(platformA1,2,bts); DrawBlockCol(powerblockA1,2,bts); DrawBlockCol(powerblockA2,2,bts);
-  DrawBlockCol(PipeColA1,1,bts); DrawBlockCol(ground2,2,bts); DrawBlockCol(PipeColB1,1,bts); DrawBlockCol(PipeColB2,1,bts);
-  DrawBlockCol(PipeColB3,1,bts); DrawBlockCol(ground3,2,bts);DrawBlockCol(ground4,2,bts); DrawBlockCol(platformB1,2,bts);
+  DrawBlockCol(PipeColA1,2,bts); DrawBlockCol(ground2,2,bts); DrawBlockCol(PipeColB1,2,bts); DrawBlockCol(PipeColB2,1,bts);
+  DrawBlockCol(PipeColB3,2,bts); DrawBlockCol(ground3,2,bts);DrawBlockCol(ground4,2,bts); DrawBlockCol(platformB1,2,bts);
   DrawBlockCol(platformB2,2,bts); DrawBlockCol(platformB3,2,bts); DrawBlockCol(IndvBlock1,2,bts);DrawBlockCol(platformC1,2,bts);
   DrawBlockCol(PowBlockA1,2,bts); DrawBlockCol(PowBlockA2,2,bts);DrawBlockCol(PowBlockA3,2,bts); DrawBlockCol(PowBlockA4,2,bts);
   DrawBlockCol(IndvBlock2,2,bts); DrawBlockCol(platformC2,2,bts);DrawBlockCol(platformC3,2,bts);DrawBlockCol(platformC4,2,bts); 
@@ -392,22 +447,21 @@ SBTall(StairE5, HardBlock); SBTall(StairE6, HardBlock); SBTall(StairE7, HardBloc
   DrawBlockCol(StairB1,2,bts); DrawBlockCol(StairB2,2,bts); DrawBlockCol(StairB3,2,bts); DrawBlockCol(StairB4,2,bts); 
   DrawBlockCol(StairC1,2,bts); DrawBlockCol(StairC2,2,bts); DrawBlockCol(StairC3,2,bts); DrawBlockCol(StairC4,2,bts);
   DrawBlockCol(ground5,2,bts); DrawBlockCol(StairD1,2,bts); DrawBlockCol(StairD2,2,bts); DrawBlockCol(StairD3,2,bts); 
-  DrawBlockCol(StairD4,2,bts); DrawBlockCol(PipeColC1,1,bts); DrawBlockCol(platformD1,2,bts); DrawBlockCol(PipeColC2,1,bts);
+  DrawBlockCol(StairD4,2,bts); DrawBlockCol(PipeColC1,2,bts); DrawBlockCol(platformD1,2,bts); DrawBlockCol(PipeColC2,2,bts);
   DrawBlockCol(StairE1,2,bts); DrawBlockCol(StairE2,2,bts); DrawBlockCol(StairE3,2,bts); DrawBlockCol(StairE4,2,bts);
   DrawBlockCol(StairE5,2,bts); DrawBlockCol(StairE6,2,bts); DrawBlockCol(StairE7,2,bts); DrawBlockCol(StairE8,2,bts);
   DrawBlockCol(StairE9,2,bts); DrawBlockCol(IndvBlock3,2,bts);
-  if (hidPowBlock1[0].type == PowerBlock) { } else {DrawBlockCol(hidPowBlock1, 1, bts); }
+
+  if (hidPowBlock1[0].type == PowerBlock) { } else {DrawBlockCol(hidPowBlock1, 2, bts); }
   
-  RenderBlock(bts.Pipe, PipeA1Text,0.0f); RenderBlock(bts.Pipe, PipeB1Text,0); RenderBlock(bts.Pipe, PipeB2Text,0); RenderBlock(bts.Pipe, PipeB3Text,0);
-  RenderBlock(bts.Pipe, PipeC1Text,0); RenderBlock(bts.Pipe, PipeC2Text,0);
-
-
+ //drawing entities 
+  DrawEntity(ChestnutA1, NT, 0);
   EndDrawing();
   EndMode2D();
   }
 CloseWindow();
 UnloadTexture(bts.GroundBlock); UnloadTexture(bts.BreakableBlock); UnloadTexture(bts.PowerBlock); UnloadTexture(bts.PowerBlock);
-UnloadTexture(bts.NoPowerBlock); UnloadTexture(bts.Pipe);
+UnloadTexture(bts.NoPowerBlock); UnloadTexture(bts.HardBlock); //UnloadTexture(bts.Pipe);
 
 
 free(ground1); free(ground2); free(ground3); free(ground4); free(platformA1); free(powerblockA1); free(powerblockA2); free(PipeColA1);
@@ -420,5 +474,5 @@ free(StairE1); free(StairE2); free(StairE3); free(StairE4); free(StairE5); free(
 free(StairE9); free(PipeColC1); free(platformD1); free(PipeColC2); free(IndvBlock3);  
 return 0;
 }
-//stuff to do: the fucking pipes aren't shown, i have a render issue with them
+//stuff to do: finish the entities collision and do the proper enemies and entities along with the game over mechanic 
 //THIS IS WORK IN PROGRESS
