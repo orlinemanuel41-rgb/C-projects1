@@ -172,11 +172,13 @@ player ResolveCollision(player P, BlockUnit* structure) {
   return P;
 }
 
-Entity ResolveEntityCol(Entity E, BlockUnit* structure) {
-  if (!structure) {return E; }
+Entity ResolveEntityCol(Entity E, BlockUnit* structure, player Player) {
+  if (((E.EntityCol.x - Player.PlayerCol.x) < 575) || ((E.EntityCol.x - Player.PlayerCol.x) > -575)) {
+
+    if (!structure) {return E; }
  
-  Vector2 startPos = { structure[0].Block.x, structure[0].Block.y };
-  ColBool col = CheckGridCollision(E.EntityCol, structure, startPos);
+    Vector2 startPos = { structure[0].Block.x, structure[0].Block.y };
+    ColBool col = CheckGridCollision(E.EntityCol, structure, startPos);
 
     // Resolve the collision physics
     E.EntityCol.x += col.normal.x * (float)col.penetration;
@@ -189,25 +191,27 @@ Entity ResolveEntityCol(Entity E, BlockUnit* structure) {
       E.Yspeed = 0;
     }
     
-    if (col.normal.x != 0) {
+    if ((col.normal.x != 0) && (!E.DidCollideX)) {
       E.DidCollideX = true;
     }
-  return E;
+    return E;
+  }
 }
 
-Entity EntityAI(Entity Entity) {	
-   Entity.Yaccel = GRAVITY;
-   if (Entity.EntityType == CHESTNUT) {
-     //hey yo anthropic,watch out, this AI is about to beat claude in smartness.
-     if (Entity.DidCollideX) {
+Entity EntityAI(Entity Entity, player Player) { 
+ if ((Entity.EntityCol.x - Player.PlayerCol.x < 575) || ((Entity.EntityCol.x - Player.PlayerCol.x > -575))) {
+    Entity.Yaccel = GRAVITY;
+    if (Entity.EntityType == CHESTNUT) {
+      //hey yo anthropic,watch out, this AI is about to beat claude in smartness.
+      if (Entity.DidCollideX) {
         Entity.Xspeed *= -1;
         Entity.DidCollideX = false;
-     }
-   }
-
-  Entity.EntityCol.x += Entity.Xspeed;
-  Entity.EntityCol.y += Entity.Yspeed;
-  Entity.Yspeed += Entity.Yaccel;
+      }
+    }
+    Entity.EntityCol.x += Entity.Xspeed;
+    Entity.EntityCol.y += Entity.Yspeed;
+    Entity.Yspeed += Entity.Yaccel;
+  }
   return Entity;
 }
 
@@ -249,7 +253,7 @@ camera.zoom = 1.0f;
 
 //texture uploading
 BlockTextures bts;
-//common softdev ball knowledge is that if you use same bar 50 times then name with obvious name,
+//common softdev ball knowledge is that if you use same var 50 times then name with obvious name,
 //but i just dont want to write 15 letters 50-ish times
 
 bts.GroundBlock = LoadTexture("Textures/ground.png");
@@ -350,8 +354,10 @@ BlockUnit* IndvBlock3 = MakeBlockStructure(the_Block, (Vector2){BLOCKSIZE*204, B
 //NOTE: since this is meant to be the top left corner for setting the measurements of each blockstructure the x coordinate must go ascending and the y coordinate descending, if not then it would be instant crash
 
 //enemies and others setting and generation:
-Entity ChestnutA1; ChestnutA1.EntityCol = (Rectangle){BLOCKSIZE*23, BLOCKSIZE*13, BLOCKSIZE, BLOCKSIZE}; ChestnutA1.EntityType = CHESTNUT;
+Entity* EntityArr = CreateEntityArr(10);
+Entity ChestnutA1; ChestnutA1.EntityCol = (Rectangle){BLOCKSIZE*27, BLOCKSIZE*12, BLOCKSIZE, BLOCKSIZE}; ChestnutA1.EntityType = CHESTNUT;
 ChestnutA1.Xspeed = 1;
+//this is to be done, i need to properly do a subsystem to manage the global entities array easily and put the first entity in it  with the collision, and of course doing the goddamn collision, entity kill and game over if entity kills
 //bill of setting blocktype
 SBTall(ground1, GroundBlock); SBTall(platformA1, BreakableBlock);
 SBT(platformA1, 0, 1, PowerBlock); SBT(platformA1, 0, 3, PowerBlock); SBTall(powerblockA1, PowerBlock); SBTall(powerblockA2, PowerBlock); 
@@ -378,7 +384,7 @@ SBTall(StairE5, HardBlock); SBTall(StairE6, HardBlock); SBTall(StairE7, HardBloc
   P1 = PlayerMove(P1);
 
   //setting AI to entities
-  ChestnutA1 = EntityAI(ChestnutA1);
+  ChestnutA1 = EntityAI(ChestnutA1,P1);
 
   //collision for general blockstruct
   P1 = ResolveCollision(P1, ground1);
@@ -409,7 +415,7 @@ SBTall(StairE5, HardBlock); SBTall(StairE6, HardBlock); SBTall(StairE7, HardBloc
   P1 = ResolveCollision(P1, StairE7); P1 = ResolveCollision(P1, StairE8); P1 = ResolveCollision(P1, StairE9);
   
   //solving entities Col
-  ChestnutA1 = ResolveEntityCol(ChestnutA1, ground1); ChestnutA1 = ResolveEntityCol(ChestnutA1, PipeColA1);
+  ChestnutA1 = ResolveEntityCol(ChestnutA1, ground1,P1); ChestnutA1 = ResolveEntityCol(ChestnutA1, PipeColA1,P1);
 
 
 
