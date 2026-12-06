@@ -34,13 +34,6 @@ bool didfunc;
 BlockType type;
 } BlockUnit;
 
-typedef struct {
-bool boolean;
-Vector2 normal;
-double penetration;
-int BlockIndex;
-} ColBool;
-
 BlockUnit* MakeBlockStructure(Rectangle Block, Vector2 Start, Vector2 End) {
   int BlockStructureWidth = (int)((End.x - Start.x) / Block.width);
   int BlockStructureHeight  = (int)((End.y - Start.y) / Block.height); 

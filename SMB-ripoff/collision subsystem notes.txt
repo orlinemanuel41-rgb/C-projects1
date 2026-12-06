@@ -1,6 +1,6 @@
 Platformer Collision System—Notes
 
-Core idea: Collision is a geometric correction , not a repulsive force. 
+Core idea: Collision is a geometric correction
 Use the same system for floors, ceilings, walls, and all other static objects .
 
 For every collision:

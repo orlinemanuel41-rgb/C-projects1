@@ -7,75 +7,82 @@
 
 #define BLOCKSIZE 43.75f
 #define GRAVITY 0.156f //set by the thumb
+#define ENTITIESAMOUNT 22
 Color BRICKBROWN = { 146, 75, 20, 255 };
 Color HARDBROWN = { 123, 63, 0, 255 };
 double MoveSpeed = 2.5f;
 double JumpingStrength = 7.5f;
 
 player PlayerMove(player Player) {
-
-   if (Player.DidCollideY) {
-     Player.DidJump = false;
-   }
-
-  if (IsKeyDown(KEY_LEFT_SHIFT)) {
-    MoveSpeed = 3.75f;
-    Player.IsRunning = true;
-    //this would MERELY be a thing as long as i'm debugging and building the game, inmideately after that i will eliminate this "godspeed cheat"
-  } else if (IsKeyDown(KEY_LEFT_CONTROL)) {
-    MoveSpeed = 11.25f;
-    JumpingStrength = 10.5f;
-    Player.IsRunning = true;
+  printf("%d\n", Player.IsDead);
+  if (Player.IsDead) {
+    Player.Xspeed = 0;
+    Player.Yspeed = 5;
+    Player.Yaccel = 0.25;
   } else {
-    MoveSpeed = 2.5f;
-    JumpingStrength = 7.5f;
-  }
-
-  if (IsKeyDown(KEY_RIGHT)) {
-    if (Player.Xaccel > 1) {
-      Player.Xaccel = 0;
+    if (Player.DidCollideY) {
+      Player.DidJump = false;
     }
-    Player.Xaccel += 0.25f;
-    if ((Player.Xspeed >= MoveSpeed)  && (!IsKeyDown(KEY_LEFT)))  {
-      Player.Xaccel = 0;
-      Player.Xspeed = MoveSpeed;
+
+    if (IsKeyDown(KEY_LEFT_SHIFT)) {
+      MoveSpeed = 3.75f;
+      Player.IsRunning = true;
+      //this would MERELY be a thing as long as i'm debugging and building the game, inmideately after that i will eliminate this "godspeed cheat"
+    } else if (IsKeyDown(KEY_LEFT_CONTROL)) {
+      MoveSpeed = 11.25f;
+      JumpingStrength = 10.5f;
+      Player.IsRunning = true;
+    } else {
+      MoveSpeed = 2.5f;
+      JumpingStrength = 7.5f;
+    }
+
+    if (IsKeyDown(KEY_RIGHT)) {
+      if (Player.Xaccel > 1) {
+        Player.Xaccel = 0;
       }
-    } 
+      Player.Xaccel += 0.25f;
+      if ((Player.Xspeed >= MoveSpeed)  && (!IsKeyDown(KEY_LEFT)))  {
+        Player.Xaccel = 0;
+        Player.Xspeed = MoveSpeed;
+        }
+      } 
 
-  if (IsKeyDown(KEY_LEFT)) {
-    if (Player.Xaccel < -1) {
-      Player.Xaccel = 0;
-    }
-    Player.Xaccel -= 0.25f;
-    if (Player.Xspeed <= -MoveSpeed) {
-      Player.Xaccel = 0;
-      Player.Xspeed = -MoveSpeed;
+    if (IsKeyDown(KEY_LEFT)) {
+      if (Player.Xaccel < -1) {
+        Player.Xaccel = 0;
       }
+      Player.Xaccel -= 0.25f;
+      if (Player.Xspeed <= -MoveSpeed) {
+        Player.Xaccel = 0;
+        Player.Xspeed = -MoveSpeed;
+        }
+      }
+
+    if (!IsKeyDown(KEY_RIGHT) &&  !IsKeyDown(KEY_LEFT)) {
+        Player.Xaccel = 0;
+        Player.Xspeed = Lerp(Player.Xspeed, 0.0f, 0.2f);
     }
+    //NOTE:putting acceleration with the X axis movement is an very shitty idea,
+    //because of floating point error this is extremely sensitive.
 
-  if (!IsKeyDown(KEY_RIGHT) &&  !IsKeyDown(KEY_LEFT)) {
-      Player.Xaccel = 0;
-      Player.Xspeed = Lerp(Player.Xspeed, 0.0f, 0.2f);
+    if (Player.DidCollideY) {
+      Player.Yspeed = 0; 
+      Player.DidCollideY = false;
+    } else {  
+      Player.Yspeed += Player.Yaccel; 
+    }
+    if ((IsKeyPressed(KEY_SPACE) && (!Player.DidJump))) {
+      Player.Yspeed = -JumpingStrength;
+      Player.DidJump = true;
+    }
   }
-  //NOTE:putting acceleration with the X axis movement is an very shitty idea,
-  //because of floating point error this is extremely sensitive.
-
-  if (Player.DidCollideY) {
-    Player.Yspeed = 0; 
-    Player.DidCollideY = false;
-  } else {  
-    Player.Yspeed += Player.Yaccel; 
-  }
-  if ((IsKeyPressed(KEY_SPACE) && (!Player.DidJump))) {
-    Player.Yspeed = -JumpingStrength;
-    Player.DidJump = true;
-  }
- // printf("%f\n", Player.Xspeed); printf("%f\n", Player.Xaccel);  printf("\n"); printf("%f\n", P1.Yspeed);
- // printf("%f\n", P1.Yaccel); printf("\n");printf("%f\n", P1.PlayerCol.y);
- // that's for debugging, and has my ugliness watermark so don't complain
-  Player.PlayerCol.x += Player.Xspeed;
-  Player.Xspeed += Player.Xaccel;
-  Player.PlayerCol.y += Player.Yspeed;
+   // printf("%f\n", Player.Xspeed); printf("%f\n", Player.Xaccel);  printf("\n"); printf("%f\n", P1.Yspeed);
+   // printf("%f\n", P1.Yaccel); printf("\n");printf("%f\n", P1.PlayerCol.y);
+   // that's for debugging, and has my ugliness watermark so don't complain
+    Player.PlayerCol.x += Player.Xspeed;
+    Player.Xspeed += Player.Xaccel;
+    Player.PlayerCol.y += Player.Yspeed;
  return Player; 
 }
 
@@ -139,7 +146,7 @@ int DrawBlockCol(BlockUnit* BlockStruct, int mode, BlockTextures BTexts) {
 }
 
 player ResolveCollision(player P, BlockUnit* structure) {
-  if (!structure) return P;
+  if ((!structure) || (P.IsDead)) {return P; }
 
   Vector2 startPos = { structure[0].Block.x, structure[0].Block.y };
   ColBool col = CheckGridCollision(P.PlayerCol, structure, startPos);
@@ -173,10 +180,10 @@ player ResolveCollision(player P, BlockUnit* structure) {
 }
 
 Entity ResolveEntityCol(Entity E, BlockUnit* structure, player Player) {
-  if (((E.EntityCol.x - Player.PlayerCol.x) < 575) || ((E.EntityCol.x - Player.PlayerCol.x) > -575)) {
+  if (((E.EntityCol.x - Player.PlayerCol.x) < 575) && ((E.EntityCol.x - Player.PlayerCol.x) > -575)) {
 
-    if (!structure) {return E; }
- 
+    if ((!structure) || (E.IsDead)) {return E; }
+  
     Vector2 startPos = { structure[0].Block.x, structure[0].Block.y };
     ColBool col = CheckGridCollision(E.EntityCol, structure, startPos);
 
@@ -194,15 +201,18 @@ Entity ResolveEntityCol(Entity E, BlockUnit* structure, player Player) {
     if ((col.normal.x != 0) && (!E.DidCollideX)) {
       E.DidCollideX = true;
     }
-    return E;
   }
+  return E;
 }
-
-Entity EntityAI(Entity Entity, player Player) { 
- if ((Entity.EntityCol.x - Player.PlayerCol.x < 575) || ((Entity.EntityCol.x - Player.PlayerCol.x > -575))) {
+Entity EntityAI(Entity Entity, player Player) {
+ if (Entity.IsDead) {
+    Entity.Xspeed = 0;
+    Entity.Yspeed = 5;
+    Entity.Yaccel = 0.25;
+    Entity.EntityCol.y += Entity.Yspeed;
+ } else if ((Entity.EntityCol.x - Player.PlayerCol.x < 575) && ((Entity.EntityCol.x - Player.PlayerCol.x > -575))) {
     Entity.Yaccel = GRAVITY;
     if (Entity.EntityType == CHESTNUT) {
-      //hey yo anthropic,watch out, this AI is about to beat claude in smartness.
       if (Entity.DidCollideX) {
         Entity.Xspeed *= -1;
         Entity.DidCollideX = false;
@@ -213,6 +223,21 @@ Entity EntityAI(Entity Entity, player Player) {
     Entity.Yspeed += Entity.Yaccel;
   }
   return Entity;
+}
+
+//more literal it can't just be
+player ResolveColWithEntities(player Player, Entity* EntityArr) {
+  ColBool Col = CheckEntityCollision(Player.PlayerCol, EntityArr, ENTITIESAMOUNT);
+
+  if (Col.boolean) {
+    if (Col.normal.y < 0) {
+      EntityArr[Col.BlockIndex].IsDead = true;
+    }
+    if ((Col.normal.y > 0) || (Col.normal.x != 0)) {
+      Player.IsDead = true;
+      }
+    }
+  return Player;
 }
 
 //shorthand for "SetBlockType"
@@ -245,6 +270,7 @@ P1.Yspeed = 0.0f;
 P1.Yaccel = GRAVITY;
 P1.DidJump = true;
 P1.IsRunning = false;
+P1.IsDead = false;
 Camera2D camera = { 0 };
 camera.target = (Vector2){0, 0};
 camera.offset = (Vector2){ 0.0f, 0.0f};
@@ -354,9 +380,12 @@ BlockUnit* IndvBlock3 = MakeBlockStructure(the_Block, (Vector2){BLOCKSIZE*204, B
 //NOTE: since this is meant to be the top left corner for setting the measurements of each blockstructure the x coordinate must go ascending and the y coordinate descending, if not then it would be instant crash
 
 //enemies and others setting and generation:
-Entity* EntityArr = CreateEntityArr(10);
+//yes, sadly it is hardcodded, i could easily do a dynamic array by just extending by 2x when it is full like i did a hundred times but idc
+Entity* EntityArr = CreateEntityArray(ENTITIESAMOUNT);
 Entity ChestnutA1; ChestnutA1.EntityCol = (Rectangle){BLOCKSIZE*27, BLOCKSIZE*12, BLOCKSIZE, BLOCKSIZE}; ChestnutA1.EntityType = CHESTNUT;
-ChestnutA1.Xspeed = 1;
+ChestnutA1.Xspeed = 1; ChestnutA1.IsDead = false;
+EntityArr[0] = ChestnutA1;
+
 //this is to be done, i need to properly do a subsystem to manage the global entities array easily and put the first entity in it  with the collision, and of course doing the goddamn collision, entity kill and game over if entity kills
 //bill of setting blocktype
 SBTall(ground1, GroundBlock); SBTall(platformA1, BreakableBlock);
@@ -382,9 +411,11 @@ SBTall(StairE5, HardBlock); SBTall(StairE6, HardBlock); SBTall(StairE7, HardBloc
      //since i need collision normal and somehow it didn't came up to my mind doing a single dynamic array of arrays for the whole level 
      //now i have to do a collision per blockstruct, shitty 
   P1 = PlayerMove(P1);
-
+  if (P1.PlayerCol.y >= 800) { CloseWindow(); }
   //setting AI to entities
-  ChestnutA1 = EntityAI(ChestnutA1,P1);
+  for (int i = 0; i < ENTITIESAMOUNT;i++) {
+    EntityArr[i] = EntityAI(EntityArr[i],P1);
+  }
 
   //collision for general blockstruct
   P1 = ResolveCollision(P1, ground1);
@@ -414,10 +445,10 @@ SBTall(StairE5, HardBlock); SBTall(StairE6, HardBlock); SBTall(StairE7, HardBloc
   P1 = ResolveCollision(P1, StairE4); P1 = ResolveCollision(P1, StairE5); P1 = ResolveCollision(P1, StairE6);
   P1 = ResolveCollision(P1, StairE7); P1 = ResolveCollision(P1, StairE8); P1 = ResolveCollision(P1, StairE9);
   
-  //solving entities Col
-  ChestnutA1 = ResolveEntityCol(ChestnutA1, ground1,P1); ChestnutA1 = ResolveEntityCol(ChestnutA1, PipeColA1,P1);
-
-
+  //solving WITH entities col 
+  P1 = ResolveColWithEntities(P1, EntityArr);
+  //solving entities Col (this one is manual)
+  EntityArr[0] = ResolveEntityCol(EntityArr[0], ground1,P1); EntityArr[0] = ResolveEntityCol(EntityArr[0], PipeColA1,P1);
 
   printf("%f\n", P1.Xaccel);
   double center_POV = camera.target.x + 300.0f; //300 is a magic num, somehow it works to not make the player turn back
@@ -460,8 +491,8 @@ SBTall(StairE5, HardBlock); SBTall(StairE6, HardBlock); SBTall(StairE7, HardBloc
 
   if (hidPowBlock1[0].type == PowerBlock) { } else {DrawBlockCol(hidPowBlock1, 2, bts); }
   
- //drawing entities 
-  DrawEntity(ChestnutA1, NT, 0);
+ //drawing entities (this one also manual) 
+  DrawEntity(EntityArr[0], NT, 0);
   EndDrawing();
   EndMode2D();
   }
@@ -477,7 +508,7 @@ free(platformC4);
 free(StairA1); free(StairA2); free(StairA3); free(StairA4); free(StairB1); free(StairB2); free(StairB3); free(StairB4);
 free(StairC1); free(StairC2); free(StairC3); free(StairC4); free(StairD1); free(StairD2); free(StairD3); free(StairD4);
 free(StairE1); free(StairE2); free(StairE3); free(StairE4); free(StairE5); free(StairE6); free(StairE7); free(StairE8);
-free(StairE9); free(PipeColC1); free(platformD1); free(PipeColC2); free(IndvBlock3);  
+free(StairE9); free(PipeColC1); free(platformD1); free(PipeColC2); free(IndvBlock3); free(EntityArr);
 return 0;
 }
 //stuff to do: finish the entities collision and do the proper enemies and entities along with the game over mechanic 
